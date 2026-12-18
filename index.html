@@ -45,6 +45,9 @@
         radial-gradient(circle at 50% 100%, #34503f 10%, #2c4338 11%, #2c4338 23%, #34503f 24%, #34503f 30%, #2c4338 31%, #2c4338 43%, #34503f 44%, #34503f 50%, #2c4338 51%, #2c4338 63%, #34503f 64%, #34503f 71%, transparent 71%, transparent);
       background-size: 120px 60px; }
     .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(16,28,24,.85), rgba(16,28,24,.35) 75%), linear-gradient(0deg, rgba(16,28,24,.5), transparent 45%); }
+    .hero-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 60%; }
+    .hero-credit { position: absolute; left: 6.5%; bottom: 18px; z-index: 1; font-size: 12px; letter-spacing: 1px; color: #ffffffcc; text-decoration: underline; text-underline-offset: 4px; }
+    .hero-credit:hover { color: #fff; }
     .hero-copy { position: absolute; left: 6.5%; top: 12%; z-index: 1; }
     .hero h1 { font-size: clamp(48px, 6.4vw, 92px); letter-spacing: 8px; line-height: 1.35; }
     .hero h1 span { display: block; padding-left: 1.2em; }
@@ -172,6 +175,8 @@
 
   <main id="top">
     <section class="hero" aria-label="封面">
+      <img class="hero-image" src="assets/nagoya-castle.jpg" alt="名古屋城天守閣的屋頂和金鯱，前面是紅葉" width="1024" height="679" fetchpriority="high">
+      <a class="hero-credit" href="https://www.flickr.com/photos/91049143@N00/15958717076" target="_blank" rel="noopener noreferrer">照片：名古屋城 · bryan... · CC BY-NC-SA 4.0 ↗</a>
       <div class="hero-copy">
         <h1>名古屋，<span>過個好年。</span></h1>
         <p class="hero-description">鰻魚飯、味噌豬排、吉卜力的森林，<br>和家人一起慢慢逛。</p>
@@ -203,7 +208,8 @@
 
   <footer class="site-footer">
     <div><strong>名古屋，過個好年。</strong><p>金額是估計，不是報價；門票和車資是大人一人份，住宿和租車是總額，換算台幣用的匯率寫在行程檔裡。地圖位置是近似值。營業時間和公休日出發前請再確認。</p></div>
-    <div><p>地圖連結使用 Google 地圖；景點介紹連結到 Wikivoyage。</p></div>
+    <div><p>地圖連結使用 Google 地圖；景點介紹連結到 Wikivoyage。</p>
+      <p>封面照片：<a href="https://www.flickr.com/photos/91049143@N00/15958717076" target="_blank" rel="noopener noreferrer"><u>名古屋城</u></a>，攝影 <a href="https://www.flickr.com/photos/91049143@N00" target="_blank" rel="noopener noreferrer"><u>bryan...</u></a>（Flickr），授權 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer"><u>CC BY-NC-SA 4.0</u></a>，依版面裁切顯示，未做其他修改。</p></div>
   </footer>
 
   <noscript><p class="wrap">請開啟 JavaScript 才看得到每日行程。</p></noscript>
