@@ -135,7 +135,9 @@
     .tile:hover { box-shadow: 0 8px 24px #27342b12; }
     .tile strong { font-family: var(--serif); font-weight: 500; font-size: 16px; line-height: 1.5; }
     .tile small { color: var(--muted); font-size: 13px; }
-    .tile .go { margin-top: auto; padding-top: 6px; color: var(--red); font-weight: 500; }
+    .tile-links { margin-top: auto; padding-top: 8px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+    .tile-links a { color: var(--red); font-weight: 500; }
+    .tile-links a:hover { text-decoration: underline; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
     /* guestbook: saved only in this browser */
@@ -214,7 +216,7 @@
     </section>
 
     <section id="places" class="places wrap">
-      <div class="section-heading"><h2>這趟會去的地方</h2><p>點一下，另開分頁到那個地方的網站。</p></div>
+      <div class="section-heading"><h2>這趟會去的地方</h2><p>官方網站和 Google 地圖都會另開分頁。</p></div>
       <div id="tiles" class="tiles"></div>
     </section>
 
@@ -310,9 +312,11 @@
     }
 
     // places index
-    // Each tile opens the place's own website in a new tab; without one, a Google Maps search for it.
-    const siteUrl = (p) => p.website || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name.replace(/（.*?）/g, "") + " 名古屋")}`;
-    $("#tiles").innerHTML = places.map((p) => `<a class="tile k-${esc(p.kind)}" href="${esc(siteUrl(p))}" target="_blank" rel="noopener noreferrer"><small>第 ${p.day} 天 · ${(KIND[p.kind] || ["行程"])[0]}</small><strong>${esc(p.name)}</strong><small class="go">${p.website ? "官方網站" : "Google 地圖"} ↗<span class="sr-only">（另開分頁）</span></small></a>`).join("");
+    // Each tile links to the place's own website (when there is one) and to a Google Maps search for it, both in a new tab.
+    const placeMapUrl = (p) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name.replace(/（.*?）/g, "") + " 名古屋")}`;
+    const newTab = `target="_blank" rel="noopener noreferrer"`;
+    $("#tiles").innerHTML = places.map((p) => `<div class="tile k-${esc(p.kind)}"><small>第 ${p.day} 天 · ${(KIND[p.kind] || ["行程"])[0]}</small><strong>${esc(p.name)}</strong>
+      <span class="tile-links">${p.website ? `<a href="${esc(p.website)}" ${newTab}>官方網站 ↗<span class="sr-only">（${esc(p.name)}，另開分頁）</span></a>` : ""}<a href="${esc(placeMapUrl(p))}" ${newTab}>Google 地圖 ↗<span class="sr-only">（${esc(p.name)}，另開分頁）</span></a></span></div>`).join("");
 
     $("#day-tabs").addEventListener("keydown", (e) => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
