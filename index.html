@@ -1,471 +1,299 @@
 <!doctype html>
-<html lang="zh-Hant-TW">
+<html lang="zh-Hant">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>我的兩週旅行</title>
-<style>
-  :root {
-    --ink: #22262a; --ink-soft: #4a5259; --paper: #ffffff; --wash: #f4f5f6; --rule: #d5d9dd;
-    --green: #008055; --blue: #0068b0; --yellow: #ffd100; --amber: #ff9e0a; --red: #b8001d;
-    --font: "Atkinson Hyperlegible Next", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; }
-  body { font-family: var(--font); color: var(--ink); background: var(--paper); display: grid;
-         grid-template-rows: auto auto 1fr auto; font-size: 15px; line-height: 1.45; }
-  header { display: grid; grid-template-columns: 1fr minmax(320px, 460px); gap: 16px; align-items: center;
-           padding: 12px 20px; border-bottom: 1px solid var(--rule); }
-  h1 { margin: 0; font-size: 1.6rem; }
-  .sub { color: var(--ink-soft); margin-top: 2px; }
-  .budget-label { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
-  .budget-label .cap { font-weight: 400; color: var(--ink-soft); }
-  .meter { height: 14px; background: var(--wash); border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; margin: 6px 0 4px; }
-  .meter > div { height: 100%; width: 0; background: var(--green); transition: width .6s ease, background-color .4s; }
-  .meter.warn > div { background: var(--amber); }
-  .meter.over > div { background: var(--red); }
-  .rate { font-size: .85rem; color: var(--ink-soft); }
-  #banner { display: none; margin: 0; padding: 10px 20px; border-bottom: 1px solid var(--rule); }
-  #banner.show { display: block; animation: drop .35s ease; }
-  #banner.blocked { background: #fbe9ec; border-left: 6px solid var(--red); }
-  #banner.unreadable { background: #fff6e0; border-left: 6px solid var(--amber); }
-  #banner h2 { margin: 0 0 4px; font-size: 1.1rem; }
-  #banner.blocked h2 { color: var(--red); }
-  #banner ul { margin: 0; padding-left: 1.2em; }
-  #banner .close { float: right; font: inherit; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
-  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); min-height: 0; }
-  main > * { min-height: 0; }
-  #mapwrap { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-  #map { min-height: 280px; overflow: auto; padding: 12px 20px; }
-  #map h4 { margin: 12px 0 4px; }
-  #map ol { margin: 0; padding-left: 1.4em; }
-  #map li { padding: 2px 0; }
-  #map li.leg-new { animation: flash 1.2s ease 2; }
-  .mymaps { padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
-  #detail { border-top: 1px solid var(--rule); padding: 10px 16px; height: 172px; overflow: auto; font-size: .92rem; }
-  #detail h3 { margin: 0 0 4px; font-size: 1.05rem; }
-  #detail .muted, .muted { color: var(--ink-soft); }
-  #timeline { overflow-y: auto; padding: 12px 16px; border-left: 1px solid var(--rule); background: var(--wash); }
-  .legend { font-size: .85rem; color: var(--ink-soft); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
-  .legend ol { margin: 4px 0 0; padding-left: 1.3em; }
-  .day { background: var(--paper); border: 1px solid var(--rule); border-left: 6px solid var(--c, var(--blue)); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
-  .day.empty { border-style: dashed; border-left-width: 1px; background: transparent; color: var(--ink-soft); }
-  .day-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-weight: 700; }
-  .day-head .meta { font-weight: 400; font-size: .85rem; color: var(--ink-soft); white-space: nowrap; }
-  .wx { font-size: .82rem; color: var(--ink-soft); }
-  .risk { font-size: .82rem; color: var(--ink); background: #fff6e0; border-left: 4px solid var(--amber); border-radius: 4px; padding: 2px 8px; margin: 4px 0; }
-  .item { display: grid; grid-template-columns: 92px 1fr auto; gap: 6px; padding: 4px 6px; border-radius: 6px; cursor: pointer; align-items: baseline; }
-  .item:hover, .item:focus { background: var(--wash); outline: none; }
-  .item .t { font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-  .item .k { display: inline-block; font-size: .75rem; padding: 0 6px; border-radius: 10px; background: var(--wash); border: 1px solid var(--rule); margin-right: 4px; }
-  .item .c { font-size: .82rem; color: var(--ink-soft); text-align: right; white-space: nowrap; }
-  .stay { font-size: .85rem; color: var(--ink-soft); padding: 2px 6px; }
-  .is-new { animation: flash 1.6s ease; }
-  .day.is-new { animation: slidein .6s ease, flash 1.6s ease; }
-  footer { font-size: .78rem; color: var(--ink-soft); padding: 6px 20px; border-top: 1px solid var(--rule); }
-  footer a { color: var(--ink-soft); }
-  #toast { position: fixed; left: 20px; bottom: 44px; z-index: 1000; display: grid; gap: 8px; }
-  .toast { background: var(--ink); color: var(--paper); padding: 10px 14px; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.25); animation: rise .3s ease; max-width: 360px; }
-  .toast.ok { background: var(--green); }
-  .pulse { animation: pulse 1.2s ease 2; }
-  @keyframes flash { 0% { background: var(--yellow); } 100% { background: transparent; } }
-  @keyframes slidein { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @keyframes rise { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @keyframes drop { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @keyframes pulse { 0%, 100% { stroke-width: 2; } 50% { stroke-width: 9; } }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
-    .is-new { outline: 3px solid var(--yellow); }
-  }
-  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } #timeline { border-left: 0; } header { grid-template-columns: 1fr; } }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2ea">
+  <meta name="robots" content="noindex,nofollow">
+  <title>名古屋，過個好年。</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap">
+  <style>
+    :root {
+      --paper: #f5f2ea; --card: #fffdf8; --ink: #28382f; --muted: #747b6d; --line: #dcded2;
+      --red: #ab4937; --ochre: #b5822f; --green: #4f6b57; --chip: #eeeee4;
+      --serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+      --sans: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      --num: Georgia, 'Times New Roman', serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.75 var(--sans); }
+    h1, h2, h3, h4, p { margin: 0; }
+    h1, h2, h3 { font-family: var(--serif); font-weight: 500; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 3px solid #c6753d; outline-offset: 4px; }
+    .skip-link { position: absolute; left: -999px; top: 8px; background: var(--ink); color: var(--paper); padding: 8px 14px; }
+    .skip-link:focus { left: 8px; z-index: 10; }
+
+    /* header */
+    .site-header { height: 88px; padding: 0 5%; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; gap: 14px; align-items: center; font-family: var(--serif); font-weight: 700; font-size: 20px; letter-spacing: 2px; }
+    .stamp { border: 1.5px solid var(--red); color: var(--red); font-size: 13px; line-height: 1.15; padding: 5px 7px; transform: rotate(-5deg); letter-spacing: 0; text-align: center; }
+    .site-header nav { display: flex; gap: 28px; font-size: 14px; letter-spacing: 1px; }
+    .site-header nav a:hover { color: var(--red); }
+
+    /* hero: no photo, a quiet wave pattern instead */
+    .hero { position: relative; margin: 0 24px; min-height: 520px; height: clamp(480px, 44vw, 620px); color: #fff; overflow: hidden;
+      background-color: #22342c;
+      background-image:
+        radial-gradient(circle at 100% 150%, #2c4338 24%, #34503f 25%, #34503f 28%, #2c4338 29%, #2c4338 36%, #34503f 36%, #34503f 40%, transparent 40%, transparent),
+        radial-gradient(circle at 0 150%, #2c4338 24%, #34503f 25%, #34503f 28%, #2c4338 29%, #2c4338 36%, #34503f 36%, #34503f 40%, transparent 40%, transparent),
+        radial-gradient(circle at 50% 100%, #34503f 10%, #2c4338 11%, #2c4338 23%, #34503f 24%, #34503f 30%, #2c4338 31%, #2c4338 43%, #34503f 44%, #34503f 50%, #2c4338 51%, #2c4338 63%, #34503f 64%, #34503f 71%, transparent 71%, transparent);
+      background-size: 120px 60px; }
+    .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(16,28,24,.85), rgba(16,28,24,.35) 75%), linear-gradient(0deg, rgba(16,28,24,.5), transparent 45%); }
+    .hero-copy { position: absolute; left: 6.5%; top: 12%; z-index: 1; }
+    .hero h1 { font-size: clamp(48px, 6.4vw, 92px); letter-spacing: 8px; line-height: 1.35; }
+    .hero h1 span { display: block; padding-left: 1.2em; }
+    .hero-description { font-family: var(--serif); font-size: 16px; letter-spacing: 3px; line-height: 2; margin: 20px 0 26px; }
+    .hero-cta { display: inline-flex; gap: 40px; font-size: 14px; border-bottom: 1px solid #ffffff80; padding-bottom: 8px; }
+    .hero-cta:hover { border-color: #fff; }
+    .hero-stamp { position: absolute; right: 7%; bottom: 70px; z-index: 1; border: 1px solid #ffffffa0; outline: 1px solid #ffffff50; outline-offset: 5px; padding: 18px 28px; text-align: center; transform: rotate(-5deg); background: #23332f40; backdrop-filter: blur(4px); }
+    .hero-stamp span { display: block; font-size: 14px; letter-spacing: 2px; }
+    .hero-stamp strong { display: block; font-family: var(--serif); font-weight: 500; font-size: 34px; letter-spacing: 6px; line-height: 1.5; }
+
+    /* summary strip */
+    .trip-strip { max-width: 1200px; margin: 0 auto; padding: 30px 20px 32px; display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 28px; border-bottom: 1px solid var(--line); }
+    .trip-strip > * { text-align: left; padding-left: 24px; border-left: 1px solid var(--line); }
+    .trip-strip > :first-child { border: 0; padding-left: 0; }
+    .tiny { display: block; font-size: 13px; letter-spacing: 2px; color: var(--muted); margin-bottom: 4px; }
+    .trip-strip strong { font-size: 16px; font-weight: 500; letter-spacing: 1px; }
+    .trip-strip button:hover strong { color: var(--red); }
+    .arrow { color: var(--red); padding: 0 10px; }
+
+    /* sections */
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 30px; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
+    .section-heading h2 { font-size: 30px; letter-spacing: 2px; }
+    .section-heading p { font-size: 14px; color: var(--muted); }
+    .journey { padding-top: 64px; }
+
+    /* day tabs */
+    .day-tabs { display: grid; grid-template-columns: repeat(var(--days, 5), 1fr); border: 1px solid var(--line); background: #eeeee6; margin-bottom: 30px; }
+    .day-tab { padding: 16px 10px 13px; border-right: 1px solid var(--line); text-align: center; transition: background .2s; position: relative; }
+    .day-tab:last-child { border-right: 0; }
+    .day-tab:hover { background: #e0e4d6; }
+    .day-tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+    .day-tab[aria-selected="true"]::after { content: ''; position: absolute; bottom: -7px; left: calc(50% - 7px); width: 14px; height: 14px; background: var(--ink); transform: rotate(45deg); }
+    .day-tab .n { display: block; font-family: var(--num); font-size: 26px; line-height: 1.3; }
+    .day-tab .t { display: block; font-size: 13px; letter-spacing: 1px; opacity: .8; }
+
+    /* day panel */
+    .day-intro { display: flex; gap: 24px; align-items: center; margin: 36px 0 20px; }
+    .big-num { font-family: var(--num); font-size: 66px; line-height: 1; color: #c6ccbc; border-right: 1px solid var(--line); padding-right: 24px; }
+    .day-intro h3 { font-size: 25px; letter-spacing: 1px; }
+    .day-intro p { font-size: 14px; color: var(--muted); margin-top: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 24px; }
+    .chip { border: 1px solid var(--line); background: var(--chip); color: #596250; padding: 5px 12px; font-size: 13px; border-radius: 2px; }
+
+    .timeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    .move { grid-column: 1 / -1; display: flex; gap: 18px; align-items: baseline; padding: 10px 4px; border-bottom: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+    .move time { font-family: var(--num); color: var(--ink); white-space: nowrap; min-width: 104px; }
+    .move strong { color: var(--ink); font-weight: 500; }
+    .move details { margin-top: 2px; }
+    .move summary { cursor: pointer; color: var(--red); font-size: 13px; }
+    .move a { color: var(--red); white-space: nowrap; margin-left: auto; }
+
+    .card { background: var(--card); border: 1px solid #e0e1d6; display: flex; flex-direction: column; min-width: 0; transition: box-shadow .2s; }
+    .card:hover { box-shadow: 0 10px 30px #27342b12; }
+    .card-band { height: 96px; position: relative; display: flex; align-items: end; padding: 12px 16px; color: #fff; overflow: hidden; }
+    .card-band::before { content: attr(data-mark); position: absolute; right: -6px; bottom: -28px; font-family: var(--serif); font-size: 112px; line-height: 1; opacity: .16; }
+    .card-band .kind { font-size: 13px; letter-spacing: 3px; border: 1px solid #ffffff90; padding: 1px 9px; }
+    .k-sight { background: var(--green); } .k-food { background: var(--red); } .k-shop { background: var(--ochre); }
+    .card-top { display: flex; justify-content: space-between; padding: 13px 17px 0; font-size: 14px; letter-spacing: 1px; }
+    .card-top .time { color: var(--red); font-weight: 500; font-family: var(--num); }
+    .card-top .seq { color: #989d8e; font-family: var(--num); }
+    .card-body { padding: 6px 20px 20px; display: flex; flex-direction: column; flex: 1; }
+    .card-body h4 { font-family: var(--serif); font-weight: 500; font-size: 21px; line-height: 1.45; }
+    .card-body .note { font-size: 14px; line-height: 1.9; color: #6f7767; margin: 12px 0 16px; }
+    .card-actions { margin-top: auto; display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
+    .card-actions a { color: var(--red); font-weight: 500; }
+    .card-actions a:hover { text-decoration: underline; }
+    .card-actions .cost { color: var(--muted); }
+
+    .stay { margin-top: 26px; display: flex; align-items: center; gap: 18px; background: var(--ink); color: var(--paper); padding: 20px 26px; }
+    .stay .stamp { border-color: #e7b9a9; color: #e7b9a9; }
+    .stay strong { font-family: var(--serif); font-weight: 500; font-size: 19px; letter-spacing: 1px; }
+    .stay span.tiny { color: #c8cfc0; margin: 0; }
+    .flex-note { font-size: 13px; color: #818674; margin-top: 18px; text-align: right; }
+    .next-day { margin-top: 26px; width: 100%; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line); padding: 18px 22px; text-align: left; background: var(--card); }
+    .next-day:hover { border-color: var(--ink); }
+    .next-day small { display: block; color: var(--muted); font-size: 13px; }
+    .next-day strong { font-family: var(--serif); font-weight: 500; font-size: 18px; }
+
+    /* places index */
+    .places { padding-top: 80px; }
+    .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .tile { text-align: left; background: var(--card); border: 1px solid #e0e1d6; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; border-top: 4px solid var(--green); }
+    .tile.k-food { border-top-color: var(--red); background: var(--card); } .tile.k-shop { border-top-color: var(--ochre); background: var(--card); } .tile.k-sight { background: var(--card); }
+    .tile:hover { box-shadow: 0 8px 24px #27342b12; }
+    .tile strong { font-family: var(--serif); font-weight: 500; font-size: 16px; line-height: 1.5; }
+    .tile small { color: var(--muted); font-size: 13px; }
+    .tile .go { margin-top: auto; padding-top: 6px; color: var(--red); font-weight: 500; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    .closing { display: flex; align-items: center; gap: 30px; padding-top: 90px; padding-bottom: 90px; }
+    .closing-mark { font-family: var(--serif); font-size: 120px; line-height: 1; color: var(--red); opacity: .85; }
+    .closing h2 { font-size: 30px; letter-spacing: 2px; }
+    .closing p { color: var(--muted); margin-top: 8px; }
+    .site-footer { border-top: 1px solid var(--line); padding: 30px 5% 40px; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 30px; flex-wrap: wrap; }
+    .site-footer strong { font-family: var(--serif); color: var(--ink); font-size: 16px; display: block; margin-bottom: 6px; }
+    .site-footer p { max-width: 720px; }
+
+    @media (max-width: 900px) {
+      .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .trip-strip { grid-template-columns: 1fr 1fr; }
+      .trip-strip > :nth-child(3) { border: 0; padding-left: 0; }
+    }
+    @media (max-width: 620px) {
+      .site-header { height: 72px; } .site-header nav { display: none; }
+      .hero { margin: 0 10px; min-height: 460px; }
+      .hero-stamp { right: 6%; bottom: 40px; padding: 12px 18px; } .hero-stamp strong { font-size: 24px; }
+      .wrap { padding: 0 16px; }
+      .day-tabs { display: flex; overflow-x: auto; }
+      .day-tab { flex: 0 0 31%; }
+      .timeline, .tiles { grid-template-columns: 1fr; }
+      .move { flex-wrap: wrap; gap: 4px 12px; } .move time { min-width: 0; } .move a { margin-left: 0; }
+      .big-num { font-size: 48px; padding-right: 16px; }
+      .closing { flex-direction: column; align-items: start; }
+    }
+  </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1 id="title">我的兩週旅行</h1>
-    <div class="sub" id="dates">正在讀 itinerary.js…</div>
-  </div>
-  <div>
-    <div class="budget-label"><span>總花費 <span id="total">NT$0</span></span><span class="cap" id="cap"></span></div>
-    <div class="meter" id="meter" role="meter" aria-label="總花費和預算上限"><div></div></div>
-    <div class="rate" id="rate"></div>
-  </div>
-</header>
-<section id="banner" aria-live="polite"></section>
-<main>
-  <div id="mapwrap">
-    <div id="map" aria-label="Google 地圖連結">
-      <div class="mymaps">
-        <strong>整趟行程的地圖：</strong><button type="button" id="csv">下載 My Maps 匯入檔（CSV）</button>
-        <div class="muted">到 <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener">Google My Maps</a> 建立新地圖，按「匯入」選這個檔案；位置選 <code>lat</code> 和 <code>lng</code>，標題選 <code>name</code>。改了行程要重新下載、重新匯入。</div>
+  <a class="skip-link" href="#journey">跳到每日行程</a>
+  <header class="site-header">
+    <a class="brand" href="#top"><span class="stamp" aria-hidden="true">名古<br>屋</span><span id="brand-title">名古屋，過個好年。</span></a>
+    <nav aria-label="主選單"><a href="#journey">每日行程</a><a href="#places">去的地方</a></nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-label="封面">
+      <div class="hero-copy">
+        <h1>名古屋，<span>過個好年。</span></h1>
+        <p class="hero-description">鰻魚飯、味噌豬排、吉卜力的森林，<br>和家人一起慢慢逛。</p>
+        <a class="hero-cta" href="#journey">翻開這次旅行 <span aria-hidden="true">↓</span></a>
       </div>
-      <div id="legs"></div>
-    </div>
-    <div id="detail"><span class="muted">點右邊的行程，這裡會出現它的介紹和 Google 地圖連結。</span></div>
-  </div>
-  <aside id="timeline">
-    <div class="legend">
-      <strong>你的 hook 會檢查的五條規則</strong>（數字寫在 CLAUDE.md 的「我的旅行規則」）：
-      <ol><li>時間不重疊</li><li>移動來得及</li><li>總花費不超過預算</li><li>每天走路不超過上限</li><li>每天行程數不超過上限</li></ol>
-    </div>
-    <div id="days"></div>
-  </aside>
-</main>
-<footer>
-  地圖連結 <a href="https://developers.google.com/maps/documentation/urls/get-started">Google Maps URLs</a>（不需要金鑰）·
-  天氣 <a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）·
-  景點介紹 <a href="https://en.wikivoyage.org/">Wikivoyage</a>（CC BY-SA 4.0）·
-  匯率 <a href="https://frankfurter.dev/">Frankfurter</a>
-</footer>
-<div id="toast" aria-live="polite"></div>
-<script>
-"use strict";
-const POLL_MS = 1500;
-const DAY_COLOURS = ["#0068b0", "#008055", "#db6a41", "#7a4fb0", "#b8001d", "#00838f", "#a86b00"];
-const KIND = { sight: "景點", food: "吃", transit: "交通", shop: "購物" };
-const WEEK = "日一二三四五六";
-const COUNTRY = { JP: "日本", KR: "韓國" };
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const ntd = (n) => "NT$" + Math.round(n).toLocaleString("en-US");
+      <div class="hero-stamp" aria-hidden="true"><span id="stamp-year">2027 年</span><strong>過年</strong><span id="stamp-length">五天四夜</span></div>
+    </section>
 
-let trip = null, lastJson = null, status = null, lastStatusAt = null, shownTotal = 0;
-let liveRates = null, rateNote = "";
-const weatherCache = new Map(), voyageCache = new Map();
+    <section class="trip-strip" aria-label="旅程摘要">
+      <div><span class="tiny">這一趟</span><strong id="strip-summary">…</strong></div>
+      <button type="button" data-jump="1"><span class="tiny">去程・第 1 天</span><strong>桃園<span class="arrow" aria-hidden="true">⟶</span>中部國際機場</strong></button>
+      <button type="button" id="strip-back"><span class="tiny">回程・最後一天</span><strong>中部國際機場<span class="arrow" aria-hidden="true">⟶</span>桃園</strong></button>
+      <div><span class="tiny">預估花費</span><strong id="strip-cost">…</strong></div>
+    </section>
 
-// ---------- Google Maps: keyless Maps URLs, no API key, no billing ----------
-// https://developers.google.com/maps/documentation/urls/get-started
-const GMAPS = "https://www.google.com/maps";
-const hasPos = (p) => !!p && isFinite(p.lat) && isFinite(p.lng);
-const ll = (p) => encodeURIComponent(`${p.lat},${p.lng}`);
-const placeUrl = (p) => `${GMAPS}/search/?api=1&query=${ll(p)}`;
-const legUrl = (a, b) => `${GMAPS}/dir/?api=1&origin=${ll(a)}&destination=${ll(b)}&travelmode=transit`;
-const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+    <section id="journey" class="journey wrap">
+      <div class="section-heading"><h2>每天的安排</h2><p>點選日期，切換每天的行程。</p></div>
+      <div id="day-tabs" class="day-tabs" role="tablist" aria-label="選擇第幾天"></div>
+      <div id="day-panel" role="tabpanel" tabindex="0"></div>
+    </section>
 
-// Whole trip on a map: a CSV the Attendee imports into Google My Maps (made in the browser, nothing uploaded by the page).
-function myMapsCsv() {
-  const q = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
-  const rows = ["name,lat,lng,day,start,kind"];
-  for (const d of trip.days || []) {
-    for (const it of d.items || []) if (hasPos(it)) rows.push([q(it.name), it.lat, it.lng, d.day, q(it.start), q(KIND[it.kind] || it.kind)].join(","));
-    if (hasPos(d.stay)) rows.push([q(d.stay.name), d.stay.lat, d.stay.lng, d.day, q(""), q("住宿")].join(","));
-  }
-  return "﻿" + rows.join("\r\n") + "\r\n";
-}
-$("csv").onclick = () => {
-  if (!trip) return;
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([myMapsCsv()], { type: "text/csv;charset=utf-8" }));
-  a.download = "my-trip-for-my-maps.csv";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
+    <section id="places" class="places wrap">
+      <div class="section-heading"><h2>這趟會去的地方</h2><p>點一下，另開分頁到那個地方的網站。</p></div>
+      <div id="tiles" class="tiles"></div>
+    </section>
 
-// ---------- dates and money ----------
-function dayDate(n) {
-  const d = new Date(trip.start_date + "T00:00:00");
-  d.setDate(d.getDate() + n - 1);
-  return d;
-}
-const md = (d) => `${d.getMonth() + 1}/${d.getDate()}（${WEEK[d.getDay()]}）`;
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const rate = (cur) => (trip.rates_to_twd || {})[cur];
-const twd = (cost, cur) => (rate(cur) === undefined ? 0 : Number(cost || 0) * rate(cur));
-function totals(t) {
-  let total = 0;
-  for (const day of t.days || []) {
-    if (day.stay) total += Number(day.stay.cost || 0) * ((t.rates_to_twd || {})[day.stay.currency] ?? 0);
-    for (const it of day.items || []) total += Number(it.cost || 0) * ((t.rates_to_twd || {})[it.currency] ?? 0);
-  }
-  return total;
-}
-const itemKey = (n, it) => `${n}|${it.name}`;
+    <section class="closing wrap"><span class="closing-mark" aria-hidden="true">旅</span><div><h2>一起出發，就是最好的年。</h2><p id="closing-line"></p></div></section>
+  </main>
 
-// ---------- polling ----------
-function load(src, onDone) {
-  const s = document.createElement("script");
-  s.src = src + "?t=" + Date.now();
-  s.dataset.poll = src;
-  s.onload = () => { s.remove(); onDone(true); };
-  s.onerror = () => { s.remove(); onDone(false); };
-  document.body.appendChild(s);
-}
-let syntaxError = false;
-window.addEventListener("error", (e) => {
-  if (e.filename && e.filename.includes("itinerary.js")) { syntaxError = true; e.preventDefault(); }
-});
-function poll() {
-  syntaxError = false;
-  window.ITINERARY = undefined;
-  load("itinerary.js", (ok) => {
-    const t = window.ITINERARY;
-    if (!ok || syntaxError || !t || typeof t !== "object") showUnreadable();
-    else {
-      clearUnreadable();
-      const json = JSON.stringify(t);
-      if (json !== lastJson) { const prev = trip; trip = t; lastJson = json; render(prev); }
+  <footer class="site-footer">
+    <div><strong>名古屋，過個好年。</strong><p>金額是估計，不是報價；門票和車資是大人一人份，住宿和租車是總額，換算台幣用的匯率寫在行程檔裡。地圖位置是近似值。營業時間和公休日出發前請再確認。</p></div>
+    <div><p>地圖連結使用 Google 地圖；景點介紹連結到 Wikivoyage。</p></div>
+  </footer>
+
+  <noscript><p class="wrap">請開啟 JavaScript 才看得到每日行程。</p></noscript>
+
+  <script src="itinerary.js"></script>
+  <script>
+  (() => {
+    const trip = window.ITINERARY;
+    const $ = (s) => document.querySelector(s);
+    const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const pad = (n) => String(n).padStart(2, "0");
+    if (!trip || !Array.isArray(trip.days)) { $("#day-panel").innerHTML = "<p>讀不到 itinerary.js。</p>"; return; }
+
+    const KIND = { sight: ["景點", "景"], food: ["美食", "食"], shop: ["購物", "買"], transit: ["交通", "行"] };
+    const CN = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四"];
+    const rate = (cur) => (trip.rates_to_twd || {})[cur] ?? 0;
+    const twd = (o) => Number(o.cost || 0) * rate(o.currency);
+    const ntd = (n) => "NT$" + Math.round(n).toLocaleString("en-US");
+    const money = (o) => !o.cost ? "免費" : o.currency === "TWD" ? ntd(o.cost) : `${Number(o.cost).toLocaleString("en-US")} 円`;
+    const mapUrl = (o) => `https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}`;
+    const routeUrl = (a, b) => `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=transit`;
+    const days = [...trip.days].sort((a, b) => a.day - b.day);
+    const len = trip.length_days || days.length;
+    const nights = days.filter((d) => d.stay).length;
+
+    // summary
+    const places = days.flatMap((d) => (d.items || []).filter((i) => i.kind !== "transit").map((i) => ({ ...i, day: d.day })));
+    const total = days.reduce((s, d) => s + (d.stay ? twd(d.stay) : 0) + (d.items || []).reduce((t, i) => t + twd(i), 0), 0);
+    const lengthText = `${CN[len] || len}天${CN[nights] || nights}夜`;
+    $("#stamp-length").textContent = lengthText;
+    $("#strip-summary").textContent = `${lengthText}，${places.length} 個地方`;
+    $("#strip-cost").textContent = `約 ${ntd(total)}`;
+    $("#strip-back").dataset.jump = String(days[days.length - 1].day);
+    $("#closing-line").textContent = `${trip.title || ""} · ${lengthText}`;
+    document.documentElement.style.setProperty("--days", days.length);
+
+    // tabs
+    $("#day-tabs").innerHTML = days.map((d) => `<button type="button" role="tab" id="tab-${d.day}" class="day-tab" data-day="${d.day}" aria-controls="day-panel" aria-selected="false" tabindex="-1"><span class="t">第 ${d.day} 天</span><span class="n">${pad(d.day)}</span><span class="t">${esc(d.theme || d.base || "")}</span></button>`).join("");
+
+    function card(item, seq) {
+      const [label, mark] = KIND[item.kind] || ["行程", "旅"];
+      return `<article class="card">
+        <div class="card-band k-${esc(item.kind)}" data-mark="${mark}"><span class="kind">${label}</span></div>
+        <div class="card-top"><span class="time">${esc(item.start)} – ${esc(item.end)}</span><span class="seq">${pad(seq)}</span></div>
+        <div class="card-body"><h4>${esc(item.name)}</h4>${item.note ? `<p class="note">${esc(item.note)}</p>` : ""}
+          <div class="card-actions"><a href="${mapUrl(item)}" target="_blank" rel="noopener noreferrer">在地圖上打開 ↗</a>${item.wikivoyage ? `<a href="https://en.wikivoyage.org/wiki/${encodeURIComponent(item.wikivoyage)}" target="_blank" rel="noopener noreferrer">Wikivoyage ↗</a>` : ""}<span class="cost">${money(item)}</span></div>
+        </div></article>`;
     }
-    window.TRIP_STATUS = undefined;
-    load("trip-status.js", (sok) => {
-      if (sok && window.TRIP_STATUS) applyStatus(window.TRIP_STATUS);
-      setTimeout(poll, POLL_MS);
+    function move(item, prev) {
+      return `<div class="move"><time>${esc(item.start)} – ${esc(item.end)}</time><div><strong>${esc(item.name)}</strong>${item.note ? `<details><summary>小提醒</summary>${esc(item.note)}</details>` : ""}</div>${prev ? `<a href="${routeUrl(prev, item)}" target="_blank" rel="noopener noreferrer">怎麼去 ↗</a>` : ""}</div>`;
+    }
+
+    function selectDay(n, focus = false) {
+      const d = days.find((x) => x.day === n); if (!d) return;
+      document.querySelectorAll(".day-tab").forEach((b) => { const on = Number(b.dataset.day) === n; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+      const items = [...(d.items || [])].sort((a, b) => a.start.localeCompare(b.start));
+      const walk = items.reduce((s, i) => s + Number(i.walk_km || 0), 0);
+      const spend = items.reduce((s, i) => s + twd(i), 0) + (d.stay ? twd(d.stay) : 0);
+      let seq = 0;
+      const body = items.map((it, i) => it.kind === "transit" ? move(it, items[i - 1]) : card(it, ++seq)).join("");
+      const next = days.find((x) => x.day === n + 1);
+      const panel = $("#day-panel");
+      panel.setAttribute("aria-labelledby", `tab-${n}`);
+      panel.innerHTML = `
+        <div class="day-intro"><span class="big-num" aria-hidden="true">${pad(n)}</span><div><h3>${esc(d.theme || d.base || "")}</h3>${d.intro ? `<p>${esc(d.intro)}</p>` : ""}</div></div>
+        <div class="chips"><span class="chip">落腳 / ${esc(d.base || "")}</span><span class="chip">走路 / 約 ${walk.toFixed(1)} 公里</span><span class="chip">花費 / 約 ${ntd(spend)}</span>${d.weather_risk ? `<span class="chip">⚠ ${esc(d.weather_risk)}</span>` : ""}</div>
+        <div class="timeline">${body}</div>
+        ${d.stay ? `<div class="stay"><span class="stamp" aria-hidden="true">今<br>晚</span><div><span class="tiny">今晚住</span><strong>${esc(d.stay.name)}</strong></div></div>` : ""}
+        <p class="flex-note">時間是預估，現場可以彈性調整。</p>
+        ${next ? `<button type="button" class="next-day" data-jump="${next.day}"><span><small>下一天 · 第 ${next.day} 天</small><strong>${esc(next.theme || next.base || "")}</strong></span><span aria-hidden="true">→</span></button>` : ""}`;
+    }
+
+    // places index
+    // Each tile opens the place's own website in a new tab; without one, a Google Maps search for it.
+    const siteUrl = (p) => p.website || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name.replace(/（.*?）/g, "") + " 名古屋")}`;
+    $("#tiles").innerHTML = places.map((p) => `<a class="tile k-${esc(p.kind)}" href="${esc(siteUrl(p))}" target="_blank" rel="noopener noreferrer"><small>第 ${p.day} 天 · ${(KIND[p.kind] || ["行程"])[0]}</small><strong>${esc(p.name)}</strong><small class="go">${p.website ? "官方網站" : "Google 地圖"} ↗<span class="sr-only">（另開分頁）</span></small></a>`).join("");
+
+    $("#day-tabs").addEventListener("keydown", (e) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      e.preventDefault();
+      const ids = days.map((d) => d.day), i = ids.indexOf(Number(e.target.dataset.day));
+      const j = e.key === "Home" ? 0 : e.key === "End" ? ids.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + ids.length) % ids.length;
+      selectDay(ids[j], true);
     });
-  });
-}
-
-// ---------- banners and toasts ----------
-let bannerKind = "";
-function showUnreadable() {
-  if (bannerKind === "blocked") return;
-  bannerKind = "unreadable";
-  const b = $("banner");
-  b.className = "show unreadable";
-  b.innerHTML = "<h2>itinerary.js 現在讀不懂，Claude 改好之後這裡會自己恢復</h2><div class='muted'>畫面上是最後一次讀得懂的行程。</div>";
-}
-function clearUnreadable() {
-  if (bannerKind === "unreadable") { bannerKind = ""; $("banner").className = ""; $("banner").innerHTML = ""; }
-}
-function toast(text, kind = "") {
-  const t = document.createElement("div");
-  t.className = "toast " + kind;
-  t.textContent = text;
-  $("toast").appendChild(t);
-  setTimeout(() => t.remove(), 3200);
-}
-function applyStatus(s) {
-  const first = status === null;
-  status = s;
-  renderBudget();
-  if (s.checked_at === lastStatusAt) return;
-  lastStatusAt = s.checked_at;
-  // On page load, replay only a block from the last two minutes, never an old pass.
-  if (first && (s.verdict !== "blocked" || Date.now() - Date.parse(s.checked_at) > 120000)) return;
-  if (s.verdict === "blocked") {
-    bannerKind = "blocked";
-    const b = $("banner");
-    b.className = "show blocked";
-    b.innerHTML = `<button class="close" type="button">知道了</button><h2>規則擋下了一次修改</h2>
-      <div class="muted">itinerary.js 沒有被改，地圖和行程還是原來的樣子。</div>
-      <ul>${(s.problems || []).map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`;
-    b.querySelector(".close").onclick = () => { bannerKind = ""; b.className = ""; b.innerHTML = ""; };
-  } else {
-    if (bannerKind === "blocked") { bannerKind = ""; $("banner").className = ""; $("banner").innerHTML = ""; }
-    toast("規則檢查通過", "ok");
-  }
-}
-
-// ---------- render ----------
-function render(prev) {
-  $("title").textContent = trip.title || "我的兩週旅行";
-  document.title = trip.title || "我的兩週旅行";
-  const len = trip.length_days || 14;
-  $("dates").textContent = `${COUNTRY[trip.country] || trip.country || ""} · ${len} 天`;
-  const prevKeys = new Set(), prevDays = new Set(), prevCosts = new Map();
-  if (prev) for (const d of prev.days || []) {
-    if ((d.items || []).length) prevDays.add(d.day);
-    for (const it of d.items || []) { prevKeys.add(itemKey(d.day, it)); prevCosts.set(itemKey(d.day, it), JSON.stringify(it)); }
-  }
-  const changed = new Set();
-  const byDay = new Map((trip.days || []).map((d) => [d.day, d]));
-  let html = "";
-  for (let n = 1; n <= len; n++) {
-    const d = byDay.get(n);
-    const date = dayDate(n);
-    const items = d ? [...(d.items || [])].sort((a, b) => String(a.start).localeCompare(String(b.start))) : [];
-    if (!items.length) {
-      html += `<div class="day empty"><div class="day-head"><span>第 ${n} 天</span><span class="meta">還沒排</span></div></div>`;
-      continue;
-    }
-    const colour = DAY_COLOURS[(n - 1) % DAY_COLOURS.length];
-    const walk = items.reduce((s, it) => s + Number(it.walk_km || 0), 0);
-    const dayNew = prev && !prevDays.has(n);
-    html += `<div class="day${dayNew ? " is-new" : ""}" style="--c:${colour}" data-day="${n}">
-      <div class="day-head"><span>第 ${n} 天 · ${esc(d.base || "")}</span><span class="meta">走路 ${walk.toFixed(1)} 公里</span></div>
-      ${d.weather_risk ? `<div class="risk">⚠ ${esc(d.weather_risk)}</div>` : ""}
-      <div class="wx" id="wx-${n}"></div>`;
-    for (const it of items) {
-      const k = itemKey(n, it);
-      const isNew = prev && (!prevKeys.has(k) || prevCosts.get(k) !== JSON.stringify(it));
-      if (isNew) changed.add(k);
-      const r = rate(it.currency);
-      const local = `${Number(it.cost || 0).toLocaleString("en-US")} ${esc(it.currency)}`;
-      const approx = it.currency === "TWD" ? "" : r === undefined ? "（沒有匯率）" : ` ≈ ${ntd(twd(it.cost, it.currency))}`;
-      html += `<div class="item${isNew && !dayNew ? " is-new" : ""}" tabindex="0" data-key="${esc(k)}">
-        <span class="t">${esc(it.start)}–${esc(it.end)}</span>
-        <span><span class="k">${esc(KIND[it.kind] || it.kind)}</span>${esc(it.name)}</span>
-        <span class="c">${local}${approx}</span></div>`;
-    }
-    if (d.stay) html += `<div class="stay">住：${esc(d.stay.name)} · ${Number(d.stay.cost || 0).toLocaleString("en-US")} ${esc(d.stay.currency)}</div>`;
-    html += `</div>`;
-  }
-  $("days").innerHTML = html;
-  for (const el of document.querySelectorAll(".item")) {
-    const open = () => select(el.dataset.key);
-    el.onclick = open;
-    el.onkeydown = (e) => { if (e.key === "Enter") open(); };
-  }
-  renderMap(changed);
-  renderBudget();
-  loadWeather();
-  if (prev) {
-    announce(prev, changed);
-    document.querySelector("#days .is-new")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  }
-}
-
-function renderMap(changed) {
-  let html = "";
-  for (const d of [...(trip.days || [])].sort((a, b) => a.day - b.day)) {
-    const items = [...(d.items || [])].sort((a, b) => String(a.start).localeCompare(String(b.start))).filter(hasPos);
-    if (!items.length) continue;
-    html += `<h4>第 ${esc(d.day)} 天 · ${esc(d.base || "")}</h4>${d.weather_risk ? `<p class="risk">⚠ ${esc(d.weather_risk)}</p>` : ""}<ol>`;
-    items.forEach((it, i) => {
-      const prev = items[i - 1];
-      const leg = prev ? " · " + link(legUrl(prev, it), `從「${esc(prev.name)}」搭大眾運輸怎麼去`) : "";
-      const cls = changed.has(itemKey(d.day, it)) ? ' class="leg-new"' : "";
-      html += `<li${cls}>${esc(it.start)} ${link(placeUrl(it), esc(it.name))}${leg}</li>`;
+    document.addEventListener("click", (e) => {
+      const tab = e.target.closest("[data-day]"); if (tab) { selectDay(Number(tab.dataset.day)); return; }
+      const jump = e.target.closest("[data-jump]"); if (jump) { selectDay(Number(jump.dataset.jump)); $("#journey").scrollIntoView(); }
     });
-    if (hasPos(d.stay)) {
-      const last = items[items.length - 1];
-      html += `<li>住 ${link(placeUrl(d.stay), esc(d.stay.name))} · ${link(legUrl(last, d.stay), `從「${esc(last.name)}」怎麼去`)}</li>`;
-    }
-    html += "</ol>";
-  }
-  $("legs").innerHTML = html || '<span class="muted">還沒有排好的行程。</span>';
-}
-
-function renderBudget() {
-  if (!trip) return;
-  const total = totals(trip);
-  const cap = status && status.caps ? status.caps.budget_twd : null;
-  const meter = $("meter");
-  if (cap) {
-    const pct = total / cap;
-    meter.firstElementChild.style.width = Math.min(100, pct * 100) + "%";
-    meter.className = "meter" + (pct >= 1 ? " over" : pct >= .8 ? " warn" : "");
-    meter.setAttribute("aria-valuenow", String(Math.round(total)));
-    meter.setAttribute("aria-valuemax", String(cap));
-    $("cap").textContent = `上限 ${ntd(cap)} · 還剩 ${ntd(cap - total)}`;
-  } else {
-    meter.firstElementChild.style.width = "0";
-    meter.className = "meter";
-    $("cap").textContent = "上限：還沒設定（寫進 CLAUDE.md 之後，檢查程式會把它帶到這裡）";
-  }
-  countTo(total);
-  renderRate();
-}
-let countTimer = null;
-function countTo(target) {
-  clearInterval(countTimer);
-  const from = shownTotal, start = performance.now(), dur = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
-  const step = () => {
-    const p = dur ? Math.min(1, (performance.now() - start) / dur) : 1;
-    shownTotal = from + (target - from) * p;
-    $("total").textContent = ntd(shownTotal);
-    if (p >= 1) clearInterval(countTimer);
-  };
-  step();
-  countTimer = setInterval(step, 30);
-}
-
-function announce(prev, changed) {
-  const count = (t) => new Map((t.days || []).map((d) => [d.day, (d.items || []).length]));
-  const before = count(prev), after = count(trip);
-  const parts = [];
-  for (const [n, c] of after) {
-    const b = before.get(n) || 0;
-    if (c > b) parts.push(`第 ${n} 天多了 ${c - b} 個行程`);
-    else if (c < b) parts.push(`第 ${n} 天少了 ${b - c} 個行程`);
-  }
-  for (const [n, b] of before) if (!after.has(n) && b) parts.push(`第 ${n} 天清空了`);
-  const diff = totals(trip) - totals(prev);
-  if (Math.round(diff) !== 0) parts.push(`總花費 ${diff > 0 ? "+" : "−"}${ntd(Math.abs(diff))}`);
-  if (!parts.length && changed.size) parts.push(`改了 ${changed.size} 個行程`);
-  toast(parts.length ? "已更新：" + parts.join("，") : "已更新");
-}
-
-// ---------- selection: Google Maps links + Wikivoyage ----------
-function select(key) {
-  const [n, ...rest] = key.split("|");
-  const name = rest.join("|");
-  const day = (trip.days || []).find((d) => String(d.day) === n);
-  const it = day && (day.items || []).find((x) => x.name === name);
-  if (!it) return;
-  const sorted = [...(day.items || [])].sort((a, b) => String(a.start).localeCompare(String(b.start)));
-  const prev = sorted[sorted.indexOf(it) - 1];
-  const maps = hasPos(it) ? " · " + link(placeUrl(it), "在 Google 地圖上看") + (hasPos(prev) ? " · " + link(legUrl(prev, it), `從「${esc(prev.name)}」搭大眾運輸怎麼去`) : "") : "";
-  $("detail").innerHTML = `<h3>第 ${esc(n)} 天 ${esc(it.start)}–${esc(it.end)} · ${esc(it.name)}</h3>
-    <div class="muted">${esc(KIND[it.kind] || it.kind)} · 走路 ${esc(it.walk_km ?? 0)} 公里${maps}</div>
-    ${it.note ? `<p>${esc(it.note)}</p>` : ""}<div id="voyage"></div>`;
-  if (it.wikivoyage) loadVoyage(it.wikivoyage);
-}
-async function loadVoyage(title) {
-  const box = $("voyage");
-  const page = `https://en.wikivoyage.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
-  try {
-    if (!voyageCache.has(title)) {
-      const url = "https://en.wikivoyage.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exsentences=3&format=json&origin=*&titles=" + encodeURIComponent(title);
-      const j = await (await fetch(url)).json();
-      const p = Object.values(j.query.pages)[0];
-      voyageCache.set(title, p.extract || "");
-    }
-    const text = voyageCache.get(title);
-    if ($("voyage") !== box) return;
-    box.innerHTML = `<p>${esc(text) || "Wikivoyage 上沒有這一頁的介紹。"}</p>
-      <div class="muted"><a href="${page}" target="_blank" rel="noopener">${esc(title)}（Wikivoyage）</a> · 內容取自 Wikivoyage（CC BY-SA 4.0）</div>`;
-  } catch {
-    box.innerHTML = `<div class="muted">現在連不上 Wikivoyage。<a href="${page}" target="_blank" rel="noopener">直接打開這一頁</a></div>`;
-  }
-}
-
-// ---------- weather (Open-Meteo) ----------
-async function loadWeather() {
-  if (!trip.start_date) return; // no dates on the shared page, so no weather by date
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  for (const d of trip.days || []) {
-    const where = d.stay && isFinite(d.stay.lat) ? d.stay : (d.items || [])[0];
-    if (!where || !isFinite(where.lat)) continue;
-    const date = dayDate(d.day);
-    const ahead = (date - today) / 86400000;
-    const forecast = ahead >= 0 && ahead <= 15;
-    const q = new Date(date); if (!forecast) q.setFullYear(q.getFullYear() - 1);
-    const key = `${iso(q)}|${forecast}|${where.lat.toFixed(2)},${where.lng.toFixed(2)}`;
-    const box = () => $("wx-" + d.day);
-    if (!weatherCache.has(key)) {
-      const base = forecast ? "https://api.open-meteo.com/v1/forecast" : "https://archive-api.open-meteo.com/v1/archive";
-      const url = `${base}?latitude=${where.lat}&longitude=${where.lng}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&start_date=${iso(q)}&end_date=${iso(q)}`;
-      weatherCache.set(key, fetch(url).then((r) => r.json()).then((j) => j.daily).catch(() => null));
-    }
-    weatherCache.get(key).then((w) => {
-      const el = box(); if (!el) return;
-      if (!w || !w.time || w.temperature_2m_max[0] == null) { el.textContent = "天氣：現在查不到"; return; }
-      const label = forecast ? "天氣預報" : `去年同一天（${iso(q)}）`;
-      el.textContent = `${label}：${Math.round(w.temperature_2m_min[0])}–${Math.round(w.temperature_2m_max[0])}°C，雨量 ${w.precipitation_sum[0]} mm`;
-    });
-  }
-}
-
-// ---------- live exchange rate (Frankfurter) ----------
-function renderRate() {
-  if (!trip) return;
-  const cur = trip.country === "KR" ? "KRW" : "JPY";
-  const file = rate(cur);
-  let text = `預算用檔案裡的匯率：1 ${cur} = ${file ?? "?"} TWD（${esc(trip.rates_date || "日期未寫")}）`;
-  if (liveRates && liveRates[cur]) text += ` · 今天（Frankfurter，${liveRates.date}）：1 ${cur} ≈ ${liveRates[cur].toFixed(4)} TWD`;
-  else if (rateNote) text += ` · ${rateNote}`;
-  $("rate").textContent = text;
-}
-fetch("https://api.frankfurter.dev/v2/rates?base=TWD&quotes=JPY,KRW")
-  .then((r) => r.json())
-  .then((rows) => {
-    liveRates = { date: rows[0]?.date };
-    for (const row of rows) liveRates[row.quote] = 1 / row.rate;
-    renderRate();
-  })
-  .catch(() => { rateNote = "今天的匯率查不到（離線也沒關係）"; renderRate(); });
-
-poll();
-</script>
+    selectDay(days[0].day);
+  })();
+  </script>
 </body>
 </html>
