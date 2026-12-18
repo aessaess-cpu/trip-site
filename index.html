@@ -313,7 +313,8 @@
 
     // places index
     // Each tile links to the place's own website (when there is one) and to a Google Maps search for it, both in a new tab.
-    const placeMapUrl = (p) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name.replace(/（.*?）/g, "") + " 名古屋")}`;
+    // map_query is the place's Japanese name, which Google Maps finds more reliably than the Chinese one.
+    const placeMapUrl = (p) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.map_query || p.name.replace(/（.*?）/g, "") + " 名古屋")}`;
     const newTab = `target="_blank" rel="noopener noreferrer"`;
     $("#tiles").innerHTML = places.map((p) => `<div class="tile k-${esc(p.kind)}"><small>第 ${p.day} 天 · ${(KIND[p.kind] || ["行程"])[0]}</small><strong>${esc(p.name)}</strong>
       <span class="tile-links">${p.website ? `<a href="${esc(p.website)}" ${newTab}>官方網站 ↗<span class="sr-only">（${esc(p.name)}，另開分頁）</span></a>` : ""}<a href="${esc(placeMapUrl(p))}" ${newTab}>Google 地圖 ↗<span class="sr-only">（${esc(p.name)}，另開分頁）</span></a></span></div>`).join("");
